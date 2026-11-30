@@ -1,0 +1,76 @@
+name: Career Page Job Watcher
+description: Watch company job boards (Greenhouse, Lever, Ashby) on a schedule and get only new, changed and closed jobs as Markdown.
+author: halhalha
+branding:
+  icon: briefcase
+  color: green
+inputs:
+  apify-token:
+    description: Your Apify API token (store it as a secret, e.g. secrets.APIFY_TOKEN). The check runs on your Apify account.
+    required: true
+  companies:
+    description: Job boards to watch, one per line - a board name (gitlab), system:name (lever:leverdemo) or a board link.
+    required: true
+  watch-name:
+    description: Name under which the last run is remembered on your Apify account. Default - gh-<owner>-<repo>.
+    required: false
+    default: ""
+  title-keywords:
+    description: Only jobs whose title contains one of these words (comma or newline separated).
+    required: false
+    default: ""
+  location-keywords:
+    description: Only jobs whose location contains one of these words, e.g. Remote, London.
+    required: false
+    default: ""
+  remote-only:
+    description: Only remote jobs (true/false).
+    required: false
+    default: "false"
+  include-baseline:
+    description: On the first run, list every open job as the starting point (true) or start quietly (false).
+    required: false
+    default: "true"
+  markdown-path:
+    description: Where to write the Markdown report.
+    required: false
+    default: job-changes.md
+  report-path:
+    description: Where to write the full JSON report.
+    required: false
+    default: job-changes.json
+outputs:
+  new:
+    description: Number of new jobs
+    value: ${{ steps.watch.outputs.new }}
+  changed:
+    description: Number of changed jobs
+    value: ${{ steps.watch.outputs.changed }}
+  closed:
+    description: Number of closed jobs
+    value: ${{ steps.watch.outputs.closed }}
+  has-changes:
+    description: true when at least one job was new, changed or closed
+    value: ${{ steps.watch.outputs.has-changes }}
+  markdown:
+    description: Path of the Markdown report
+    value: ${{ steps.watch.outputs.markdown }}
+  report:
+    description: Path of the JSON report
+    value: ${{ steps.watch.outputs.report }}
+runs:
+  using: composite
+  steps:
+    - id: watch
+      shell: bash
+      env:
+        INPUT_TOKEN: ${{ inputs.apify-token }}
+        INPUT_COMPANIES: ${{ inputs.companies }}
+        INPUT_WATCH: ${{ inputs.watch-name }}
+        INPUT_TITLES: ${{ inputs.title-keywords }}
+        INPUT_LOCATIONS: ${{ inputs.location-keywords }}
+        INPUT_REMOTE: ${{ inputs.remote-only }}
+        INPUT_BASELINE: ${{ inputs.include-baseline }}
+        INPUT_MARKDOWN: ${{ inputs.markdown-path }}
+        INPUT_REPORT: ${{ inputs.report-path }}
+      run: python3 "${{ github.action_path }}/watch.py"
